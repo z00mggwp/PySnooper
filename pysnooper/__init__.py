@@ -14,7 +14,7 @@ Usage:
 A log will be written to stderr showing the lines executed and variables
 changed in the decorated function.
 
-For more information, see https://github.com/cool-RR/PySnooper
+For more information, see https://github.com/z00mggwp/PySnooper
 '''
 
 from .tracer import Tracer as snoop
@@ -24,7 +24,7 @@ import collections
 __VersionInfo = collections.namedtuple('VersionInfo',
                                        ('major', 'minor', 'micro'))
 
-__version__ = '1.2.3'
+__version__ = '1.3.0'
 __version_info__ = __VersionInfo(*(map(int, __version__.split('.'))))
 
 del collections, __VersionInfo # Avoid polluting the namespace

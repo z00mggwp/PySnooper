@@ -1,5 +1,14 @@
 # PySnooper - Never use print for debugging again
 
+> This is a continued version of [cool-RR/PySnooper](https://github.com/cool-RR/PySnooper), which was archived in June 2026. All credit for the original goes to Ram Rachum and its [contributors](AUTHORS). It is not on PyPI: `pip install pysnooper` gives you the original. See [what is new](CHANGELOG.md).
+
+```console
+$ pip install git+https://github.com/z00mggwp/PySnooper
+$ python -m pysnooper my_script.py
+```
+
+The second line logs every line and every changed variable of a script, without changing the script.
+
 **PySnooper** is a poor man's debugger. If you've used Bash, it's like `set -x` for Python, except it's fancier.
 
 Your story: You're trying to figure out why your Python code isn't doing what you think it should be doing. You'd love to use a full-fledged debugger with breakpoints and watches, but you can't be bothered to set one up right now.
@@ -94,36 +103,63 @@ Show snoop lines for functions that your function calls:
 @pysnooper.snoop(depth=2)
 ```
 
-**See [Advanced Usage](https://github.com/cool-RR/PySnooper/blob/master/ADVANCED_USAGE.md) for more options.** <------
+Snoop on `async` functions and async generators. You see where they wait and go on, and other tasks stay out of the log:
 
-
-## Installation with Pip
-
-The best way to install **PySnooper** is with Pip:
-
-```console
-$ pip install pysnooper
+```python
+@pysnooper.snoop()
+async def fetch(n):
+    total = n
+    await asyncio.sleep(0.01)
+    total += 1
+    return total
 ```
 
-## Other installation options
-
-Conda with conda-forge channel:
-
-```console
-$ conda install -c conda-forge pysnooper
+```
+Starting var:.. n = 1
+20:46:13.718256 call         3 async def fetch(n):
+20:46:13.718256 line         4     total = n
+New var:....... total = 1
+20:46:13.718256 line         5     await asyncio.sleep(0.01)
+20:46:13.718256 await        5     await asyncio.sleep(0.01)
+20:46:13.739867 resume       5     await asyncio.sleep(0.01)
+20:46:13.739867 line         6     total += 1
+Modified var:.. total = 2
+20:46:13.739867 line         7     return total
+20:46:13.739867 return       7     return total
+Return value:.. 2
+Elapsed time: 00:00:00.021650
 ```
 
-Arch Linux:
+Go all the way down, but only through your own code:
 
-```console
-$ yay -S python-pysnooper
+```python
+@pysnooper.snoop(depth=float('inf'), within='path/to/my/project')
 ```
 
-Fedora Linux:
+Only show lines while something is true:
+
+```python
+@pysnooper.snoop(when='x > 100')
+```
+
+Show nothing but the values you ask for:
+
+```python
+@pysnooper.snoop(watch='self.total', watch_only=True)
+```
+
+**See [Advanced Usage](ADVANCED_USAGE.md) for more options.**
+
+
+## Installation
+
+Python 3.8 or newer, no dependencies:
 
 ```console
-$ dnf install python3-pysnooper
+$ pip install git+https://github.com/z00mggwp/PySnooper
 ```
+
+It is still imported as `pysnooper`, so it replaces the original. For Python 2.7 to 3.7, use the original: `pip install pysnooper`.
 
 
 ## Citing PySnooper

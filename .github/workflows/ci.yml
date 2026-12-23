@@ -1,0 +1,55 @@
+name: CI
+on:
+  push:
+    branches: [master]
+    tags: ['*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ['3.8', '3.9', '3.10', '3.11', '3.12', '3.13', '3.14', 'pypy-3.10']
+        include:
+          - { os: windows-latest, python: '3.13' }
+          - { os: macos-15, python: '3.13' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install pytest
+      - run: python -m pytest
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install build && python -m build
+      - name: The built package works outside this folder
+        run: |
+          pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          echo 'x = 41; x += 1' > script.py
+          python -m pysnooper script.py 2>&1 | tee log.txt
+          grep 'x = 42' log.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist }
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "What is new is in [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."
+        env:
+          GH_TOKEN: ${{ github.token }}

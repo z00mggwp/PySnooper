@@ -2,6 +2,7 @@
 # This program is distributed under the MIT license.
 
 import abc
+import os
 import re
 import traceback
 
@@ -111,4 +112,26 @@ def ensure_tuple(x):
         return (x,)
 
 
-
+def can_color(stream):
+    '''Whether colors would be shown, and not end up as strange characters.'''
+    if os.getenv('NO_COLOR'):
+        return False
+    if os.getenv('FORCE_COLOR'):
+        return True
+    try:
+        if not stream.isatty():
+            return False
+    except (AttributeError, ValueError):
+        return False
+    if sys.platform != 'win32':
+        return os.getenv('TERM') != 'dumb'
+    try: # The console of Windows 10 and later has colors, once they are asked for
+        import ctypes
+        import msvcrt
+        kernel32 = ctypes.WinDLL('kernel32')
+        handle = ctypes.c_void_p(msvcrt.get_osfhandle(stream.fileno()))
+        mode = ctypes.c_ulong()
+        return bool(kernel32.GetConsoleMode(handle, ctypes.byref(mode)) and
+                    kernel32.SetConsoleMode(handle, mode.value | 4))
+    except Exception:
+        return False

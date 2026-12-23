@@ -51,7 +51,7 @@ On multi-threaded apps identify which thread are snooped in output:
 @pysnooper.snoop(thread_info=True)
 ```
 
-PySnooper supports decorating generators.
+PySnooper supports decorating generators, `async` functions and async generators.
 
 If you decorate a class with `snoop`, it'll automatically apply the decorator to all the methods. (Not including properties and other special cases.)
 
@@ -91,8 +91,31 @@ You can also use `max_variable_length=None` to never truncate them.
 Use `relative_time=True` to show timestamps relative to start time rather than
 wall time.
 
-The output is colored for easy viewing by default, except on Windows. Disable colors like so:
+The output is colored if it goes to a terminal, on Windows too. Decide it yourself with `color=True` or `color=False`, or with the environment variables `NO_COLOR` and `FORCE_COLOR`.
+
+## Choosing what to see ##
+
+`depth=float('inf')` follows every call. `within` takes a folder, a file or a list of them, and leaves out all called code that is somewhere else:
 
 ```python
-    @pysnooper.snoop(color=False)
-````
+@pysnooper.snoop(depth=float('inf'), within=['src', 'tests/helpers.py'])
+```
+
+`when` is an expression, or a function that gets the local variables. An expression that fails, for example because a variable does not exist yet, counts as false:
+
+```python
+@pysnooper.snoop(when='user is None')
+@pysnooper.snoop(when=lambda variables: len(variables['items']) > 3)
+```
+
+`watch_only=True` shows changes of the watched expressions and nothing else.
+
+## A whole script ##
+
+```console
+$ python -m pysnooper my_script.py its arguments
+$ python -m pysnooper -o log.txt --when "total > 100" my_script.py
+$ python -m pysnooper --watch total --watch-only my_script.py
+```
+
+This shows code in the folder of the script, in all threads. Use `--within PATH` for something else, and `--help` for all options. Tracing makes a script much slower.
