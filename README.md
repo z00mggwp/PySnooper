@@ -1,3 +1,5 @@
+> **Note:** This fork is no longer actively maintained. The code and releases stay available.
+
 # PySnooper - Never use print for debugging again
 
 > This is a continued version of [cool-RR/PySnooper](https://github.com/cool-RR/PySnooper), which was archived in June 2026. All credit for the original goes to Ram Rachum and its [contributors](AUTHORS). It is not on PyPI: `pip install pysnooper` gives you the original. See [what is new](CHANGELOG.md).
