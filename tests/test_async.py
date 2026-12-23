@@ -124,6 +124,21 @@ def test_exception_can_be_caught_at_the_await():
     assert lines[-1] == "Return value:.. 'late'"
 
 
+def test_real_stop_iteration_is_shown():
+    def make(snoop):
+        @snoop
+        async def first():
+            await asyncio.sleep(0)
+            try:
+                next(iter([]))
+            except StopIteration:
+                return 'empty'
+        return first
+    result, lines = run(make)
+    assert result == 'empty'
+    assert lines.count('Exception:..... StopIteration') == 1
+
+
 def test_cancel():
     def make(snoop):
         cleaned = []

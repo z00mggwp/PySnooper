@@ -88,6 +88,31 @@ def test_earlier_trace_function_of_the_frame_comes_back():
     assert after is None
 
 
+def test_generator_that_yields_none():
+    output = io.StringIO()
+
+    @pysnooper.snoop(output)
+    def nothing():
+        yield None
+        yield None
+    assert list(nothing()) == [None, None]
+    assert 'ended by exception' not in output.getvalue()
+    assert output.getvalue().count('Return value:.. None') == 3
+
+
+def test_exception_thrown_into_a_generator():
+    output = io.StringIO()
+
+    @pysnooper.snoop(output)
+    def wait():
+        yield None
+    generator = wait()
+    next(generator)
+    with pytest.raises(KeyError):
+        generator.throw(KeyError('x'))
+    assert output.getvalue().count('Call ended by exception') == 1
+
+
 def test_generator_gives_its_return_value_on():
     @pysnooper.snoop(io.StringIO())
     def inner():

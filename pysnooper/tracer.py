@@ -29,6 +29,7 @@ RETURN_OPCODES = {
 }
 
 
+YIELD_OPCODES = {'YIELD_VALUE', 'INSTRUMENTED_YIELD_VALUE'}
 ASYNC_FLAGS = inspect.CO_COROUTINE | inspect.CO_ASYNC_GENERATOR
 INTERNAL_FILES = {
     os.path.join(os.path.dirname(utils.__file__), name)
@@ -47,10 +48,19 @@ def call_ended_by_exception(frame, event, arg):
     """
     if event != 'return' or arg is not None or frame.f_lasti < 0:
         return False
-    code_byte = frame.f_code.co_code[frame.f_lasti]
-    if not isinstance(code_byte, int):
-        code_byte = ord(code_byte)
-    return opcode.opname[code_byte] not in RETURN_OPCODES
+    return not (get_opcode_name(frame) in RETURN_OPCODES or has_just_yielded(frame))
+
+
+def get_opcode_name(frame, offset=0):
+    code, i = frame.f_code.co_code, frame.f_lasti + offset
+    return opcode.opname[code[i]] if 0 <= i < len(code) else None
+
+
+def has_just_yielded(frame):
+    '''Python 3.13 is already at the instruction after the `YIELD_VALUE`.'''
+    return (get_opcode_name(frame) in YIELD_OPCODES or
+            (get_opcode_name(frame) in ('RESUME', 'INSTRUMENTED_RESUME') and
+             get_opcode_name(frame, -2) in YIELD_OPCODES))
 
 
 def is_suspended(frame, arg):
@@ -58,20 +68,19 @@ def is_suspended(frame, arg):
     if (not frame.f_code.co_flags & ASYNC_FLAGS or frame.f_lasti < 0
                        or type(arg).__name__ == 'async_generator_wrapped_value'):
         return False
-    code = frame.f_code.co_code
-    names = [opcode.opname[code[i]] for i in (frame.f_lasti, frame.f_lasti + 2)
-             if i < len(code)]
     # Until Python 3.10 it stops one instruction before `YIELD_FROM`
-    return (names[0] in ('YIELD_VALUE', 'INSTRUMENTED_YIELD_VALUE') or
-            'YIELD_FROM' in names)
+    return (has_just_yielded(frame) or
+            'YIELD_FROM' in (get_opcode_name(frame), get_opcode_name(frame, 2)))
 
 
 def is_end_of_await(frame, arg):
-    '''Until Python 3.11, each finished `await` looks like a `StopIteration`.'''
+    '''Each finished `await` looks like a `StopIteration`.
+
+    Unlike one that was really raised, it has no traceback.
+    '''
     return (frame.f_code.co_flags & ASYNC_FLAGS and
-            arg[0] is StopIteration and frame.f_lasti >= 0 and
-            opcode.opname[frame.f_code.co_code[frame.f_lasti]] in
-                                                         ('SEND', 'YIELD_FROM'))
+            arg[0] is StopIteration and
+            (arg[2] is None or get_opcode_name(frame) == 'SEND'))
 
 
 def is_within(file_name, places):
@@ -708,7 +717,8 @@ class Tracer:
                               call_ended_by_exception(frame, event, arg)) or (
                               event == 'return' and arg is None and
                               last_event == 'exception' and
-                              bool(frame.f_code.co_flags & ASYNC_FLAGS))
+                              bool(frame.f_code.co_flags &
+                                   (ASYNC_FLAGS | inspect.CO_GENERATOR)))
 
         if ended_by_exception:
             self.write('{_FOREGROUND_RED}{indent}Call ended by exception{_STYLE_RESET_ALL}'.

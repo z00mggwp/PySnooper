@@ -14,8 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python: ['3.8', '3.9', '3.10', '3.11', '3.12', '3.13', '3.14', 'pypy-3.10']
+        python: ['3.10', '3.11', '3.12', '3.13', '3.14', 'pypy-3.10']
         include:
+          - { os: ubuntu-22.04, python: '3.8' }
+          - { os: ubuntu-22.04, python: '3.9' }
           - { os: windows-latest, python: '3.13' }
           - { os: macos-15, python: '3.13' }
     steps:

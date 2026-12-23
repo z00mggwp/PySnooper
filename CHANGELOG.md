@@ -14,4 +14,6 @@ The first version of this fork. The numbers are issues of the original project.
 - The earlier trace function of a frame comes back after a `with` block (214)
 - A decorated generator passes on its return value, `KeyboardInterrupt` and other
   exceptions that are not an `Exception`, and is closed when you close it
+- On Python 3.13, a generator that yields `None` is no longer shown as ended by an
+  exception
 - Python 3.8 or newer is needed
