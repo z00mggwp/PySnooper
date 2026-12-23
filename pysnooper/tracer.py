@@ -68,9 +68,16 @@ def is_suspended(frame, arg):
     if (not frame.f_code.co_flags & ASYNC_FLAGS or frame.f_lasti < 0
                        or type(arg).__name__ == 'async_generator_wrapped_value'):
         return False
+    return is_at_pause(frame)
+
+
+def is_at_pause(frame):
+    '''Whether the frame is at a place where it waits or yields.'''
     # Until Python 3.10 it stops one instruction before `YIELD_FROM`
-    return (has_just_yielded(frame) or
-            'YIELD_FROM' in (get_opcode_name(frame), get_opcode_name(frame, 2)))
+    return frame.f_lasti >= 0 and (
+        has_just_yielded(frame) or
+        'YIELD_FROM' in (get_opcode_name(frame), get_opcode_name(frame, 2))
+    )
 
 
 def is_end_of_await(frame, arg):
@@ -717,8 +724,7 @@ class Tracer:
                               call_ended_by_exception(frame, event, arg)) or (
                               event == 'return' and arg is None and
                               last_event == 'exception' and
-                              bool(frame.f_code.co_flags &
-                                   (ASYNC_FLAGS | inspect.CO_GENERATOR)))
+                              is_at_pause(frame))
 
         if ended_by_exception:
             self.write('{_FOREGROUND_RED}{indent}Call ended by exception{_STYLE_RESET_ALL}'.
